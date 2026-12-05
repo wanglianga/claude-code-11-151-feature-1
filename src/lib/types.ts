@@ -92,6 +92,26 @@ export interface DecodeResult {
   bucketSize?: number;
 }
 
+/** 软信息接收帧：仅代价表与码定义快照，不含任何真实消息/码字/翻位。 */
+export interface SoftFrameRecord {
+  id: string;
+  codeId: string;
+  codeVersion: number;
+  /** 保存时刻的码定义快照；软帧与原矩阵/版本绑定，草稿试验不改写硬译码历史。 */
+  snapshot: {
+    n: number;
+    k: number;
+    gRows: number[];
+    hRows: number[];
+    version: number;
+  };
+  /** 每个位置的非负整数代价 (c0, c1)；两者同为 0 表示擦除。 */
+  costs: Array<{ c0: number; c1: number }>;
+  /** 与软求解结果无关的展示标签（例如手工样例名）。 */
+  label?: string;
+  createdAt: number;
+}
+
 /** 批量实验的逐字结果（精简存储）。 */
 export interface BatchItemResult {
   index: number;

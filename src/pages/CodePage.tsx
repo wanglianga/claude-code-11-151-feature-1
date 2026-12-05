@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react';
 import { MatrixEditor } from '../components/MatrixEditor';
 import { draftFromCode, emptyDraft, publishDraft, republish, uid } from '../lib/code';
-import { ambiguousDraft, hamming74Draft, nonsystematicDraft } from '../lib/presets';
+import {
+  ambiguousDraft,
+  hamming74Draft,
+  largeSoftDraft,
+  nonsystematicDraft,
+  repetitionDraft
+} from '../lib/presets';
 import { storage } from '../lib/storage';
 import type { CodeDef, MatrixDraft, PublishIssue } from '../lib/types';
 
@@ -110,7 +116,22 @@ export function CodePage({ codes, selected, onSelect, onChanged, goExperiment }:
             <button onClick={() => { setEditingId(null); setDraft(nonsystematicDraft()); setName('非系统G例'); }}>
               非系统 G 例 (6,3)
             </button>
+            <button onClick={() => { setEditingId(null); setDraft(repetitionDraft()); setName('三位重复码'); }}>
+              三位重复码 (3,1)（软样例）
+            </button>
+            <button onClick={() => { setEditingId(null); setDraft(largeSoftDraft()); setName('软信息规模例'); }}>
+              (24,16) 软信息规模例（满秩 H → 零空间 G）
+            </button>
           </div>
+        </div>
+
+        <div className="panel">
+          <h2>软信息译码的前提</h2>
+          <p className="muted" style={{ fontSize: 12 }}>
+            软信息页只接收 k≤16 且 n-k≤12 的已发布码（码空间 2^k、综合状态 2^(n-k) 都需可算）。
+            上面的“(24,16)”例由满秩 H=[A|I₈] 经零空间构造满秩 G，发布检查会复核 rank(G)=16、rank(H)=8、G·Hᵀ=0。
+            基础通信台与硬译码历史不受软页影响。
+          </p>
         </div>
       </div>
 

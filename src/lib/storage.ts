@@ -1,14 +1,16 @@
-import type { BatchRun, ChannelRecord, CodeDef } from './types';
+import type { BatchRun, ChannelRecord, CodeDef, SoftFrameRecord } from './types';
 
 /**
- * IndexedDB 持久化：保存码定义、逐位信道操作记录与批量实验结果。
+ * IndexedDB 持久化：保存码定义、逐位信道操作记录、软信息接收帧与批量实验结果。
  * 草稿不入库（仅当前会话），正式发布的 CodeDef 才持久化。
+ * 软帧存放在独立的 softFrames 对象仓库中，与硬译码的 channels 记录互不影响。
  */
 const DB_NAME = 'binary-linear-code-lab';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_CODES = 'codes';
 const STORE_CHANNELS = 'channels';
 const STORE_BATCHES = 'batches';
+const STORE_SOFT = 'softFrames';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -27,6 +29,10 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_BATCHES)) {
         const s = db.createObjectStore(STORE_BATCHES, { keyPath: 'id' });
+        s.createIndex('codeId', 'codeId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_SOFT)) {
+        const s = db.createObjectStore(STORE_SOFT, { keyPath: 'id' });
         s.createIndex('codeId', 'codeId', { unique: false });
       }
     };
@@ -79,5 +85,16 @@ export const storage = {
   async listBatches(codeId?: string): Promise<BatchRun[]> {
     const all = await tx(STORE_BATCHES, 'readonly', (s) => s.getAll() as IDBRequest<BatchRun[]>);
     return codeId ? all.filter((r) => r.codeId === codeId) : all;
+  },
+
+  async putSoftFrame(record: SoftFrameRecord): Promise<void> {
+    await tx(STORE_SOFT, 'readwrite', (s) => s.put(record));
+  },
+  async listSoftFrames(codeId?: string): Promise<SoftFrameRecord[]> {
+    const all = await tx(STORE_SOFT, 'readonly', (s) => s.getAll() as IDBRequest<SoftFrameRecord[]>);
+    return codeId ? all.filter((r) => r.codeId === codeId) : all;
+  },
+  async deleteSoftFrame(id: string): Promise<void> {
+    await tx(STORE_SOFT, 'readwrite', (s) => s.delete(id));
   }
 };

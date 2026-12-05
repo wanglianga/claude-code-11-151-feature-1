@@ -1,6 +1,7 @@
 import { bit } from './gf2';
 import { emptyDraft, gridFromRows, nullspaceBasis, rowsFromGrid } from './code';
 import type { MatrixDraft } from './types';
+import type { SoftFrame } from './soft';
 
 /**
  * 内置 7 位汉明例（题给约定）：
@@ -74,5 +75,65 @@ export function nonsystematicDraft(): MatrixDraft {
     [1, 0, 1, 0, 1, 0],
     [0, 1, 1, 0, 0, 1]
   ];
+  return draftFromH(h, n, k);
+}
+
+/**
+ * 软信息最小样例：三位重复码 {000, 111}，(n,k)=(3,1)。
+ * G=[1 1 1]，H 两行满秩且 G·Hᵀ=0。
+ */
+export function repetitionDraft(): MatrixDraft {
+  return {
+    n: 3,
+    k: 1,
+    g: [[1, 1, 1]],
+    h: [
+      [1, 1, 0],
+      [0, 1, 1]
+    ]
+  };
+}
+
+/**
+ * 软信息最小样例的代价帧：三位置依次 (0,3)、(0,3)、(10,0)。
+ * 硬判为 001（与 000 只差一位），但软总分 000=10、111=6，最优应为 111。
+ */
+export function repetitionSoftSample(): SoftFrame {
+  return [
+    { c0: 0, c1: 3 },
+    { c0: 0, c1: 3 },
+    { c0: 10, c1: 0 }
+  ];
+}
+
+/** 三位全擦除的代价帧（每个位置 (0,0)）。 */
+export function repetitionErasedSample(): SoftFrame {
+  return [
+    { c0: 0, c1: 0 },
+    { c0: 0, c1: 0 },
+    { c0: 0, c1: 0 }
+  ];
+}
+
+/**
+ * 软信息规模样例：合法的 (24,16) 非系统码。
+ * H 取 [A | I₈] 形式（8×24），后 8 列为单位阵保证满行秩；A 由确定性公式生成。
+ * 再对全部 24 列做固定置换（j ↦ 7j+5 mod 24，7 与 24 互素，故为双射），使主元列散开，
+ * 由零空间构造出的 16 行 G 满秩且前 k 列不是单位阵（非系统）。
+ * G 由 H 的零空间基底构造（16 行满秩、G·Hᵀ=0），并非手工拼凑不相容的 H。
+ * 发布检查（满行秩、正交性）会再次把关。
+ */
+export function largeSoftDraft(): MatrixDraft {
+  const n = 24;
+  const k = 16;
+  const parity = n - k; // 8
+  const perm = (j: number): number => (7 * j + 5) % n;
+  const h: number[][] = Array.from({ length: parity }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < parity; i++) {
+    for (let j = 0; j < k; j++) {
+      h[i][perm(j)] = (j * 5 + i * 3 + j * i) % 2;
+    }
+    h[i][perm(k + i)] = 1; // 单位阵块，保证满行秩
+  }
   return draftFromH(h, n, k);
 }

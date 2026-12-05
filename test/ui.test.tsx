@@ -112,4 +112,41 @@ describe('App 端到端冒烟', () => {
     expect(el.textContent).toContain('索引字节');
     expect(el.textContent).toContain('判定分布');
   });
+
+  it('软信息页：三位重复码 (0,3)(0,3)(10,0) 取 111 总分 6，全擦除并列展示 000', async () => {
+    const el = await renderApp();
+    // 发布默认汉明码（保证已有码定义），随后到软信息页
+    await act(async () => {
+      click(el, '发布码定义');
+    });
+    await act(async () => {
+      click(el, '④ 软信息译码');
+    });
+    expect(el.textContent).toContain('软信息译码');
+    // 发布三位重复码（软页内置按钮）
+    await act(async () => {
+      click(el, '发布三位重复码（软样例）');
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    // (3,1) 码，k≤16、n-k≤12 合格 → 求解面板出现
+    expect(el.textContent).toContain('最小总分');
+    // 载入三位样例
+    await act(async () => {
+      click(el, '载入三位样例');
+    });
+    // 软解应为 111、最小总分 6，而非 000 的 10
+    const scope = el.textContent ?? '';
+    expect(scope).toContain('111');
+    expect(scope).toContain('唯一最优码字');
+    expect(scope).toContain('达到该分的合法码字数');
+    // 全擦除 → 两个最优码字，字典序展示 000 但并非唯一
+    await act(async () => {
+      click(el, '全部擦除');
+    });
+    expect(el.textContent).toContain('并列最优');
+    expect(el.textContent).toContain('并非唯一');
+    // 小码全码字对照面板存在，并声明计数与展示上限无关
+    expect(el.textContent).toContain('小码全码字对照');
+    expect(el.textContent).toContain('计数不受展示上限影响');
+  });
 });
