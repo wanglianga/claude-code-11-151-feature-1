@@ -1,0 +1,8 @@
+services:
+  code-lab:
+    build: .
+    image: binary-linear-code-lab:latest
+    container_name: binary-linear-code-lab
+    ports:
+      - "8080:80"
+    restart: unless-stopped
